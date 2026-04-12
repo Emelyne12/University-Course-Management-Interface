@@ -55,6 +55,12 @@ function DashboardPage() {
       setSelectedCourse(null)
       await loadCourses()
     } catch (error) {
+      if (error?.response?.status === 401) {
+        toast.error('Session expired. Please sign in again.')
+        logout()
+        return
+      }
+
       const details = error?.response?.data?.details
       const detailedMessage = Array.isArray(details)
         ? details.map((entry) => entry?.message).filter(Boolean).join(' | ')

@@ -2,10 +2,20 @@ import { useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import { API_BASE_URL, TOKEN_STORAGE_KEY } from '../config/env'
 import { loginSupervisor } from '../services/authApi'
+import { setAuthToken } from '../services/http'
 import AuthContext from './authContextValue'
 
 function getStoredToken() {
-  return localStorage.getItem(TOKEN_STORAGE_KEY)
+  const token =
+    localStorage.getItem(TOKEN_STORAGE_KEY) ??
+    localStorage.getItem('token') ??
+    localStorage.getItem('ucm_auth_token')
+
+  if (token && !localStorage.getItem(TOKEN_STORAGE_KEY)) {
+    localStorage.setItem(TOKEN_STORAGE_KEY, token)
+  }
+
+  return token
 }
 
 export function AuthProvider({ children }) {
@@ -16,8 +26,12 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (token) {
       localStorage.setItem(TOKEN_STORAGE_KEY, token)
+      setAuthToken(token)
     } else {
       localStorage.removeItem(TOKEN_STORAGE_KEY)
+      localStorage.removeItem('token')
+      localStorage.removeItem('ucm_auth_token')
+      setAuthToken(null)
     }
   }, [token])
 
@@ -37,6 +51,8 @@ export function AuthProvider({ children }) {
             throw new Error('Login succeeded but no token was returned by API.')
           }
 
+          localStorage.setItem(TOKEN_STORAGE_KEY, response.token)
+          setAuthToken(response.token)
           setToken(response.token)
           setUser(response.user)
           toast.success('Welcome back, supervisor.')
