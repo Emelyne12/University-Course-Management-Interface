@@ -20,12 +20,22 @@ function normalizeCourse(course) {
 }
 
 function mapCoursePayloadForApi(course) {
-  return {
-    ...course,
-    // Send both naming styles to stay compatible with backend variants.
-    courseName: course.title ?? course.courseName,
-    courseCode: course.code ?? course.courseCode,
+  const payload = {
+    // Primary backend contract.
+    courseName: (course.title ?? course.courseName ?? '').trim(),
+    courseCode: (course.code ?? course.courseCode ?? '').trim(),
+    description: course.description ?? '',
   }
+
+  // Keep optional fields only when user actually provided values.
+  if (course.department) payload.department = course.department
+  if (course.instructor) payload.instructor = course.instructor
+  if (course.semester) payload.semester = course.semester
+  if (course.credits !== '' && course.credits !== null && course.credits !== undefined) {
+    payload.credits = Number(course.credits)
+  }
+
+  return payload
 }
 
 export async function fetchCourses() {

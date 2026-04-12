@@ -55,7 +55,19 @@ function DashboardPage() {
       setSelectedCourse(null)
       await loadCourses()
     } catch (error) {
-      toast.error(error?.response?.data?.message ?? 'Saving course failed.')
+      const details = error?.response?.data?.details
+      const detailedMessage = Array.isArray(details)
+        ? details.map((entry) => entry?.message).filter(Boolean).join(' | ')
+        : null
+
+      toast.error(
+        detailedMessage ??
+          error?.response?.data?.message ??
+          (error?.message === 'Network Error'
+            ? 'Network Error while saving course. Check backend/CORS availability.'
+            : error?.message) ??
+          'Saving course failed.',
+      )
     } finally {
       setIsSaving(false)
     }
