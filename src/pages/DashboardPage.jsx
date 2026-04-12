@@ -113,15 +113,30 @@ function DashboardPage() {
       return
     }
 
+    const normalizedQuery = query.toLowerCase()
+
     const directMatch = courses.find((course) => {
       const id = String(course.id ?? course._id ?? '').trim()
       const code = String(course.code ?? '').trim().toLowerCase()
-      const normalizedQuery = query.toLowerCase()
+      const title = String(course.title ?? course.courseName ?? '')
+        .trim()
+        .toLowerCase()
 
-      return id === query || code === normalizedQuery
+      return (
+        id === query ||
+        code === normalizedQuery ||
+        title === normalizedQuery ||
+        title.includes(normalizedQuery)
+      )
     })
 
-    await handleGetCourseById(directMatch?.id ?? query)
+    if (directMatch) {
+      setDetailsCourse(directMatch)
+      toast.success('Course loaded.')
+      return
+    }
+
+    await handleGetCourseById(query)
   }
 
   const totalCredits = useMemo(
@@ -195,7 +210,7 @@ function DashboardPage() {
               <input
                 value={idQuery}
                 onChange={(event) => setIdQuery(event.target.value)}
-                placeholder="Get course by ID"
+                placeholder="Find by ID, code, or course name"
                 className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-cyan-600"
               />
               <button
