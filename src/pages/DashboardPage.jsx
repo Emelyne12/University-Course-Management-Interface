@@ -94,12 +94,22 @@ function DashboardPage() {
 
   async function handleSearchById(event) {
     event.preventDefault()
-    if (!idQuery.trim()) {
+    const query = idQuery.trim()
+
+    if (!query) {
       toast.error('Enter a course ID first.')
       return
     }
 
-    await handleGetCourseById(idQuery.trim())
+    const directMatch = courses.find((course) => {
+      const id = String(course.id ?? course._id ?? '').trim()
+      const code = String(course.code ?? '').trim().toLowerCase()
+      const normalizedQuery = query.toLowerCase()
+
+      return id === query || code === normalizedQuery
+    })
+
+    await handleGetCourseById(directMatch?.id ?? query)
   }
 
   const totalCredits = useMemo(

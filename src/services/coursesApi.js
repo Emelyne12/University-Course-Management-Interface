@@ -1,13 +1,40 @@
 import { COURSES_ENDPOINT } from '../config/env'
 import http from './http'
 
+function normalizeCourse(course) {
+  if (!course || typeof course !== 'object') {
+    return course
+  }
+
+  return {
+    ...course,
+    id: course.id ?? course._id ?? course.courseId,
+    title: course.title ?? course.courseName ?? '',
+    code: course.code ?? course.courseCode ?? '',
+    description: course.description ?? '',
+    department: course.department ?? '',
+    instructor: course.instructor ?? '',
+    credits: course.credits ?? '',
+    semester: course.semester ?? '',
+  }
+}
+
+function mapCoursePayloadForApi(course) {
+  return {
+    ...course,
+    // Send both naming styles to stay compatible with backend variants.
+    courseName: course.title ?? course.courseName,
+    courseCode: course.code ?? course.courseCode,
+  }
+}
+
 export async function fetchCourses() {
   const response = await http.get(COURSES_ENDPOINT)
   const payload = response.data
 
-  if (Array.isArray(payload)) return payload
-  if (Array.isArray(payload?.data)) return payload.data
-  if (Array.isArray(payload?.courses)) return payload.courses
+  if (Array.isArray(payload)) return payload.map(normalizeCourse)
+  if (Array.isArray(payload?.data)) return payload.data.map(normalizeCourse)
+  if (Array.isArray(payload?.courses)) return payload.courses.map(normalizeCourse)
 
   return []
 }
@@ -16,16 +43,21 @@ export async function fetchCourseById(courseId) {
   const response = await http.get(`${COURSES_ENDPOINT}/${courseId}`)
   const payload = response.data
 
-  return payload?.data ?? payload?.course ?? payload
+  const course = payload?.data ?? payload?.course ?? payload
+
+  return normalizeCourse(course)
 }
 
 export async function createCourse(course) {
-  const response = await http.post(COURSES_ENDPOINT, course)
+  const response = await http.post(COURSES_ENDPOINT, mapCoursePayloadForApi(course))
   return response.data
 }
 
 export async function updateCourse(courseId, course) {
-  const response = await http.put(`${COURSES_ENDPOINT}/${courseId}`, course)
+  const response = await http.put(
+    `${COURSES_ENDPOINT}/${courseId}`,
+    mapCoursePayloadForApi(course),
+  )
   return response.data
 }
 
