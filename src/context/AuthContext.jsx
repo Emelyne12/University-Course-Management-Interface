@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
-import { TOKEN_STORAGE_KEY } from '../config/env'
+import { API_BASE_URL, TOKEN_STORAGE_KEY } from '../config/env'
 import { loginSupervisor } from '../services/authApi'
 import AuthContext from './authContextValue'
 
@@ -43,7 +43,11 @@ export function AuthProvider({ children }) {
           return true
         } catch (error) {
           const message =
-            error?.response?.data?.message ?? error.message ?? 'Login failed.'
+            error?.response?.data?.message ??
+            (error?.message === 'Network Error'
+              ? `Network Error: Cannot reach API at ${API_BASE_URL}. Check your .env API URL and ensure backend/CORS are running.`
+              : error?.message) ??
+            'Login failed.'
           toast.error(message)
           return false
         } finally {
